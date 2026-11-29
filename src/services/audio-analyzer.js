@@ -114,7 +114,7 @@ export async function analyzeAudio(file) {
     }
 
     const frameSize = 8192;
-    const hopSize = 4096;
+    // Analyze less frequently: one FFT every ~0.37 seconds instead of ~0.09 seconds.\n    const hopSize = 16384;
     const segmentFrames = Math.max(1, Math.round(audio.sampleRate * 1.6 / hopSize));
     const frames = [];
     const totalChroma = new Float64Array(12);
