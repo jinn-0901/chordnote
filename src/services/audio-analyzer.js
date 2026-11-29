@@ -36,7 +36,7 @@ function frameChroma(channels, start, sampleRate, frame, real, imag, chroma) {
   real.fill(0); imag.fill(0); chroma.fill(0);
   for (let i = 0; i < n; i++) {
     let sample = 0;
-    for (let c = 0; c < channels.length; c++) sample += channels[c][start + i];
+    for (let c = 0; c < channels.length; c++) sample += channels[c][start + i] || 0;
     sample /= channels.length;
     frame[i] = sample * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1)));
     real[i] = frame[i];
@@ -112,7 +112,7 @@ export async function analyzeAudio(file, onProgress = () => {}) {
       const previous = chords[chords.length - 1];
       if (previous && previous.name === found.name) previous.end = end;
       else chords.push({ index: chords.length, name: found.name, start, end, confidence: found.score });
-      if (segment % 120 === 0) {
+      if (segment % 12 === 0) {
         onProgress(Math.round((segment / segmentCount) * 100));
         await new Promise(resolve => setTimeout(resolve, 0));
       }
