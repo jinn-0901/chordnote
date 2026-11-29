@@ -12,6 +12,7 @@ function App() {
   const [file, setFile] = React.useState(null);
   const [fileUrl, setFileUrl] = React.useState("");
   const [status, setStatus] = React.useState("idle");
+  const [progress, setProgress] = React.useState(0);
   const [error, setError] = React.useState("");
   const [result, setResult] = React.useState(null);
   const [selectedChord, setSelectedChord] = React.useState(-1);
@@ -42,7 +43,8 @@ function App() {
     setError("");
     setResult(null);
     try {
-      const data = await analyzeAudio(file);
+      setProgress(0);
+      const data = await analyzeAudio(file, setProgress);
       setResult(data);
       setStatus("done");
       setSelectedChord(0);
@@ -100,10 +102,10 @@ function App() {
           h("button", { className: "text-button", onClick: () => { setFile(null); setFileUrl(""); setResult(null); setStatus("idle"); } }, "삭제")
         ),
         file && h("button", { className: "button button-primary analyze-button", disabled: status === "analyzing", onClick: runAnalysis },
-          status === "analyzing" ? h(React.Fragment, null, h("span", { className: "spinner" }), "코드 분석 중...") : "코드 분석하기  →"
+          status === "analyzing" ? h(React.Fragment, null, h("span", { className: "spinner" }), `분석 중 ${progress}%`) : "코드 분석하기  →"
         ),
         error && h("p", { className: "error-message" }, error),
-        status === "analyzing" && h("p", { className: "processing-note" }, "음원의 주파수 정보를 살펴보고 있어요. 파일 길이에 따라 시간이 걸릴 수 있어요.")
+        status === "analyzing" && h("p", { className: "processing-note" }, "긴 음원도 분석 중 화면이 멈추지 않도록 나누어 처리하고 있어요.")
       ),
       result && h("section", { className: "results-section" },
         h("div", { className: "section-heading results-heading" },
