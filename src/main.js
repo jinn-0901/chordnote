@@ -28,10 +28,6 @@ function App() {
       setError("오디오 파일만 업로드할 수 있어요.");
       return;
     }
-    if (nextFile.size > 80 * 1024 * 1024) {
-      setError("파일은 80MB 이하로 업로드해 주세요.");
-      return;
-    }
     if (fileUrl) URL.revokeObjectURL(fileUrl);
     setFile(nextFile);
     setFileUrl(URL.createObjectURL(nextFile));
