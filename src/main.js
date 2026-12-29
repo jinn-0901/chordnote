@@ -87,7 +87,7 @@ function App() {
     let root = scorePitchNames.indexOf(key);
     if (root < 0) root = ({ "D♭":1, "E♭":3, "G♭":6, "A♭":8, "B♭":10 })[key] ?? 0;
     const suffix = m[3] || "";
-    const intervals = suffix.startsWith("dim") ? [0,3,6] : suffix.startsWith("aug") ? [0,4,8] : suffix.startsWith("sus2") ? [0,2,7] : suffix.startsWith("sus4") ? [0,5,7] : suffix.startsWith("m") ? (suffix.includes("7") ? [0,3,7,10] : [0,3,7]) : suffix.includes("maj7") ? [0,4,7,11] : suffix.includes("7") ? [0,4,7,10] : [0,4,7];
+    const intervals = suffix.startsWith("dim") ? [0,3,6] : suffix.startsWith("aug") ? [0,4,8] : suffix.startsWith("sus2") ? [0,2,7] : suffix.startsWith("sus4") ? [0,5,7] : suffix.startsWith("m") && !suffix.startsWith("maj") ? (suffix.includes("7") ? [0,3,7,10] : [0,3,7]) : suffix.includes("maj7") ? [0,4,7,11] : suffix.includes("7") ? [0,4,7,10] : [0,4,7];
     return intervals.map(v => (root+v)%12);
   }
   function renderScoreStaff() {
@@ -115,7 +115,10 @@ function App() {
           h("text",{x:x-43,y:17,className:"score-chord-label"},chord.name),
           notes.map((n,j)=>h("g",{key:j},
             n.sharp&&h("text",{x:x-14,y:n.y+4,className:"accidental"},"♯"),
-            drums&&n.kind==="hat"?h("text",{x:x,y:n.y+5,className:"drum-hit"},"×"):h("ellipse",{cx:x,cy:n.y,rx:7,ry:5,className:drums?"drum-note":"score-note"})
+            drums&&n.kind==="hat"?h("text",{x:x,y:n.y+5,className:"drum-hit"},"×"):h(React.Fragment,null,
+              h("ellipse",{cx:x,cy:n.y,rx:7,ry:5,className:drums?"drum-note":"score-note"}),
+              h("line",{x1:x+6,y1:n.y,x2:x+6,y2:n.y-34,className:"note-stem"})
+            )
           )),
           h("text",{x:x,y:163,textAnchor:"middle",className:"score-time"},formatTime(chord.start))
         );
