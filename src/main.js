@@ -16,6 +16,7 @@ function App() {
   const [error, setError] = React.useState("");
   const [result, setResult] = React.useState(null);
   const [selectedChord, setSelectedChord] = React.useState(-1);
+  const [scorePart, setScorePart] = React.useState("전체");
   const [dragging, setDragging] = React.useState(false);
   const inputRef = React.useRef(null);
   const audioRef = React.useRef(null);
@@ -62,7 +63,44 @@ function App() {
     }
   }
 
+
   const activeChord = result?.chords?.[selectedChord];
+  const scoreParts = ["전체", "기타", "베이스", "건반", "드럼"];
+  function chordRoot(name) {
+    const match = name?.match(/^([A-G])([#♯b♭]?)/);
+    if (!match) return null;
+    const map = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 };
+    return (map[match[1]] + (match[2] === "#" || match[2] === "♯" ? 1 : match[2] === "b" || match[2] === "♭" ? 11 : 0)) % 12;
+  }
+  const noteNames = ["도","도♯","레","레♯","미","파","파♯","솔","솔♯","라","라♯","시"];
+  function scoreNotes(chord, part) {
+    const root = chordRoot(chord.name);
+    if (root === null || chord.name === "N") return [];
+    const minor = chord.name.includes("m") && !chord.name.includes("maj");
+    const third = (root + (minor ? 3 : 4)) % 12;
+    const fifth = (root + 7) % 12;
+    if (part === "베이스") return [noteNames[root] + "₂"];
+    if (part === "건반") return [noteNames[root] + "₃", noteNames[third] + "₃", noteNames[fifth] + "₃"];
+    if (part === "기타") return [noteNames[root] + "₃", noteNames[fifth] + "₃", noteNames[third] + "₄"];
+    return ["킥", "스네어", "하이햇", "하이햇"];
+  }
+  function renderScoreRow(chord, index, part) {
+    const notes = scoreNotes(chord, part);
+    return h("div", { className: "score-measure", key: part + chord.index },
+      h("div", { className: "score-measure-head" },
+        h("strong", null, chord.name),
+        h("span", null, formatTime(chord.start))
+      ),
+      h("div", { className: "score-staff" },
+        h("span", { className: "clef" }, part === "드럼" ? "𝄞" : part === "베이스" ? "𝄢" : "𝄞"),
+        h("div", { className: "staff-lines" },
+          notes.map((note, i) => h("span", { className: "score-note", key: i, style: { left: (18 + i * (64 / Math.max(1, notes.length))) + "%", top: (part === "드럼" ? [18,48,30,30][i] : [56,38,22][i % 3]) + "%" } }, note))
+        )
+      ),
+      h("div", { className: "measure-duration" }, formatTime(chord.end - chord.start))
+    );
+  }
+
 
   return h("div", { className: "app-shell" },
     h("header", { className: "topbar" },
@@ -136,6 +174,28 @@ function App() {
             h("strong", null, chord.name),
             h("span", null, formatTime(chord.start))
           ))
+        ),
+        h("section", { className: "band-score" },
+          h("div", { className: "score-title-row" },
+            h("div", null, h("span", { className: "step-label" }, "03 / BAND SCORE"), h("h2", null, "밴드 악보 초안")),
+            h("span", { className: "score-badge" }, "코드 기반 편곡")
+          ),
+          h("div", { className: "score-tabs" }, scoreParts.map(part => h("button", {
+            key: part, className: "score-tab" + (scorePart === part ? " active" : ""),
+            onClick: () => setScorePart(part)
+          }, part))),
+          h("div", { className: "score-warning" }, "이 악보는 분석된 코드 진행을 바탕으로 만든 편곡 초안입니다. 원곡의 개별 악기 연주를 그대로 채보한 결과는 아닙니다."),
+          h("div", { className: "score-scroll" },
+            h("div", { className: "score-sheet" },
+              h("div", { className: "score-part-heading" }, scorePart === "전체" ? "합주 파트 · Guitar / Bass / Keys / Drums" : scorePart),
+              (scorePart === "전체" ? ["기타", "베이스", "건반", "드럼"] : [scorePart]).map(part =>
+                h("div", { className: "score-part", key: part },
+                  h("div", { className: "score-part-label" }, part),
+                  h("div", { className: "score-measures" }, result.chords.map((chord, i) => renderScoreRow(chord, i, part)))
+                )
+              )
+            )
+          )
         ),
         h("p", { className: "disclaimer" }, "자동 분석 결과는 참고용 추정치예요. 보컬·악기 구성, 녹음 상태에 따라 실제 코드와 다를 수 있어요.")
       )
