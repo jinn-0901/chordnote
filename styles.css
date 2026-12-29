@@ -71,34 +71,3 @@ audio{width:min(65%,360px);height:36px}
 .footer span:first-child{font-weight:800;color:#c5c4bd}
 @media(max-width:600px){.app-shell{padding:0 16px}.topbar{height:64px}.top-note{font-size:8px}.hero{padding:60px 0 35px}h1{letter-spacing:-3px}.workspace,.results-section{padding:18px}.section-heading{align-items:flex-start}.format-note{font-size:8px;margin-top:4px}.player-card{align-items:flex-start;flex-direction:column}audio{width:100%}.footer{margin-top:28px}}
 
-
-.band-score{margin-top:22px;border:1px solid #303137;background:#17191f;border-radius:16px;padding:22px;min-width:0}
-.score-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
-.score-badge{font-size:10px;color:#d5e9a4;background:#303a25;border:1px solid #56653a;border-radius:20px;padding:6px 10px;white-space:nowrap}
-.score-tabs{display:flex;gap:7px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
-.score-tabs::-webkit-scrollbar{display:none}
-.score-tab{flex:0 0 auto;border:1px solid #3a3d45;background:#22252d;color:#c8c9ce;border-radius:9px;padding:10px 15px;font-size:12px;white-space:nowrap}
-.score-tab.active{background:#c8f169;color:#171914;border-color:#c8f169;font-weight:800}
-.score-warning{font-size:11px;line-height:1.65;color:#c0c2b8;background:#24291f;border-left:2px solid #c8f169;padding:11px 13px;margin:10px 0 14px;border-radius:0 7px 7px 0}
-.guide-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.guide-card{min-width:0;text-align:left;border:1px solid #3b3d44;background:#222329;border-radius:10px;color:#f0efe9;padding:13px;display:flex;flex-direction:column;gap:9px}
-.guide-card.active{border-color:#c8f169;background:#2a3021}
-.guide-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.guide-card-top strong{font-size:17px;overflow-wrap:anywhere}
-.guide-card-top span{font:10px 'DM Mono',monospace;color:#a3a5ad;white-space:nowrap}
-.guide-card p{font-size:11px;line-height:1.5;color:#b7b8bf;margin:0}
-.guide-card.active .guide-card-top strong{color:#c8f169}
-@media(max-width:600px){
- .band-score{padding:15px;margin-top:16px}
- .score-title-row{align-items:flex-start}
- .score-title-row h2{font-size:17px}
- .score-badge{font-size:9px;padding:5px 8px}
- .score-tabs{margin-right:-2px}
- .score-tab{padding:10px 13px}
- .guide-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
- .guide-card{padding:11px;min-height:88px}
- .guide-card-top strong{font-size:16px}
- .guide-card-top span{font-size:9px}
- .guide-card p{font-size:10px}
-}
-@media(max-width:360px){.guide-list{grid-template-columns:1fr}}
