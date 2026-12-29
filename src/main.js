@@ -76,6 +76,7 @@ function App() {
 
 
   const activeChord = result?.chords?.[selectedChord];
+  const nearbyChords = result?.chords?.slice(Math.max(0, selectedChord - 2), Math.min(result.chords.length, selectedChord + 3)) || [];
 
   return h("div", { className: "app-shell" },
     h("header", { className: "topbar" },
@@ -149,15 +150,14 @@ function App() {
           ),
           h("audio", { ref:audioRef, src:fileUrl, onTimeUpdate:e=>{const t=e.currentTarget.currentTime;setCurrentTime(t);const idx=result.chords.findIndex((c,i)=>t>=c.start&&(t<c.end||i===result.chords.length-1));if(idx>=0&&idx!==selectedChord)setSelectedChord(idx);}})
         ),
-        h("div", { className:"chord-section-heading" }, h("div",null,h("span",{className:"step-label"},"CHORD TIMELINE"),h("h3",null,"코드 진행")),h("span",{className:"timeline-hint"},"코드를 누르면 해당 구간부터 재생")),
-        h("div", { className: "chord-list" },
-          result.chords.map(chord => h("button", { key:chord.index, className:"chord-chip"+(selectedChord===chord.index?" active":""), onClick:()=>jumpToChord(chord) },
-            h("strong",null,chord.name),h("span",null,formatTime(chord.start))
-          ))
+        h("div", { className:"chord-strip-heading" },
+          h("span", {className:"summary-label"}, "UP NEXT"),
+          h("span", {className:"timeline-hint"}, "현재 코드 주변만 표시")
         ),
-        h("div", { className:"chord-detail" },
-          h("div",{className:"detail-main"},h("span",{className:"summary-label"},"SELECTED CHORD"),h("strong",null,activeChord?.name||"—"),h("span",null,activeChord?formatTime(activeChord.start)+" — "+formatTime(activeChord.end):"코드를 선택하세요")),
-          h("div",{className:"detail-notes"},h("span",{className:"summary-label"},"BAND PRACTICE"),h("p",null,activeChord?"선택한 코드 구간을 기준으로 연습하세요. 실제 기타·베이스·건반·드럼 개별 채보는 별도 음원 분리 및 악보 인식이 필요합니다.":"재생하거나 코드 카드를 선택하면 정보가 표시됩니다."))
+        h("div", { className:"chord-strip" },
+          nearbyChords.map(chord => h("button", { key:chord.index, className:"chord-chip"+(selectedChord===chord.index?" active":""), onClick:()=>jumpToChord(chord) },
+            h("strong",null,chord.name), h("span",null,formatTime(chord.start))
+          ))
         ),
         h("p", { className: "disclaimer" }, "자동 분석 결과는 참고용 추정치예요. 보컬·악기 구성, 녹음 상태에 따라 실제 코드와 다를 수 있어요.")
       )
