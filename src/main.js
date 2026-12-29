@@ -78,53 +78,132 @@ function App() {
 
   const activeChord = result?.chords?.[selectedChord];
   const nearbyChords = result?.chords?.slice(Math.max(0, selectedChord - 2), Math.min(result.chords.length, selectedChord + 3)) || [];
-  const scoreChords = result?.chords?.slice(Math.max(0, selectedChord - 1), Math.min(result.chords.length, selectedChord + 2)) || [];
+
+  const scoreSvgRef = React.useRef(null);
   const scorePitchNames = ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
-  function getScorePitches(symbol) {
+  function chordInfo(symbol) {
     const m = (symbol || "").match(/^([A-G])([#♯b♭]?)(.*)$/);
-    if (!m) return [0,4,7];
-    const key = (m[1]+m[2]).replace("#","♯").replace("b","♭");
-    let root = scorePitchNames.indexOf(key);
-    if (root < 0) root = ({ "D♭":1, "E♭":3, "G♭":6, "A♭":8, "B♭":10 })[key] ?? 0;
-    const suffix = m[3] || "";
-    const intervals = suffix.startsWith("dim") ? [0,3,6] : suffix.startsWith("aug") ? [0,4,8] : suffix.startsWith("sus2") ? [0,2,7] : suffix.startsWith("sus4") ? [0,5,7] : suffix.startsWith("m") && !suffix.startsWith("maj") ? (suffix.includes("7") ? [0,3,7,10] : [0,3,7]) : suffix.includes("maj7") ? [0,4,7,11] : suffix.includes("7") ? [0,4,7,10] : [0,4,7];
-    return intervals.map(v => (root+v)%12);
+    if (!m) return {root:0, intervals:[0,4,7]};
+    const key=(m[1]+m[2]).replace("#","♯").replace("b","♭");
+    let root=scorePitchNames.indexOf(key);
+    if(root<0) root=({"D♭":1,"E♭":3,"G♭":6,"A♭":8,"B♭":10})[key] ?? 0;
+    const suffix=m[3]||"";
+    const intervals=suffix.startsWith("dim")?[0,3,6]:suffix.startsWith("aug")?[0,4,8]:suffix.startsWith("sus2")?[0,2,7]:suffix.startsWith("sus4")?[0,5,7]:suffix.startsWith("m")&&!suffix.startsWith("maj")?(suffix.includes("7")?[0,3,7,10]:[0,3,7]):suffix.includes("maj7")?[0,4,7,11]:suffix.includes("7")?[0,4,7,10]:[0,4,7];
+    return {root,intervals};
   }
-  function renderScoreStaff() {
-    const bass = scorePart === "베이스";
-    const drums = scorePart === "드럼";
-    const bottom = bass ? {letter:"G",octave:2} : {letter:"E",octave:4};
-    const order = {C:0,D:1,E:2,F:3,G:4,A:5,B:6};
-    const yFor = (pitch, octave) => {
-      const name = scorePitchNames[pitch%12];
-      const letter = name[0];
-      const natural = {C:0,D:2,E:4,F:5,G:7,A:9,B:11}[letter];
-      const oct = octave + Math.floor(pitch/12);
-      const steps = (oct-bottom.octave)*7 + order[letter]-order[bottom.letter];
-      return {y:126-steps*7, sharp:name.includes("♯")};
-    };
-    return h("svg",{className:"score-svg",viewBox:"0 0 720 174",role:"img","aria-label":scorePart+" 악보"},
-      h("text",{x:12,y:88,className:"score-clef"},bass?"𝄢":drums?"𝄥":"𝄞"),
-      [0,1,2,3,4].map(i=>h("line",{key:i,x1:55,y1:96-i*14,x2:705,y2:96-i*14,className:"staff-line"})),
-      scoreChords.map((chord,i)=>{
-        const x=150+i*205;
-        const pitches=drums?[]:getScorePitches(chord.name);
-        const notes=drums?[{y:40,kind:"hat"},{y:96,kind:"snare"},{y:124,kind:"kick"}]:pitches.map(p=>yFor(p,bass?2:4));
-        return h("g",{key:chord.index,className:"score-measure"+(chord.index===selectedChord?" selected":"")},
-          h("line",{x1:x-52,y1:26,x2:x-52,y2:145,className:"bar-line"}),
-          h("text",{x:x-43,y:17,className:"score-chord-label"},chord.name),
-          notes.map((n,j)=>h("g",{key:j},
-            n.sharp&&h("text",{x:x-14,y:n.y+4,className:"accidental"},"♯"),
-            drums&&n.kind==="hat"?h("text",{x:x,y:n.y+5,className:"drum-hit"},"×"):h(React.Fragment,null,
-              h("ellipse",{cx:x,cy:n.y,rx:7,ry:5,className:drums?"drum-note":"score-note"}),
-              h("line",{x1:x+6,y1:n.y,x2:x+6,y2:n.y-34,className:"note-stem"})
-            )
-          )),
-          h("text",{x:x,y:163,textAnchor:"middle",className:"score-time"},formatTime(chord.start))
-        );
-      }),
-      h("line",{x1:705,y1:26,x2:705,y2:145,className:"bar-line"})
+  function scoreNoteY(midi, clef, top) {
+    const letterNames=["C","D","E","F","G","A","B"];
+    const pitch=midi%12, octave=Math.floor(midi/12)-1;
+    const letter=scorePitchNames[pitch][0];
+    const natural={C:0,D:2,E:4,F:5,G:7,A:9,B:11}[letter];
+    const accidental=pitch!==natural;
+    const baseLetter=clef==="bass"?"G":"E";
+    const baseOctave=clef==="bass"?2:4;
+    const steps=(octave-baseOctave)*7+letterNames.indexOf(letter)-letterNames.indexOf(baseLetter);
+    return {y:top+56-steps*5.2,accidental};
+  }
+  function renderBandScore() {
+    const chords=result?.chords||[];
+    const perSystem=4, systems=Math.ceil(chords.length/perSystem);
+    const systemHeight=310, totalHeight=Math.max(330,systems*systemHeight+24);
+    const systemNodes=[];
+    for(let system=0;system<systems;system++){
+      const y0=16+system*systemHeight;
+      const slice=chords.slice(system*perSystem,(system+1)*perSystem);
+      const rows=[
+        {name:"GUITAR",clef:"treble",top:y0+25},
+        {name:"BASS",clef:"bass",top:y0+92},
+        {name:"KEYS",clef:"treble",top:y0+159},
+        {name:"DRUMS",clef:"percussion",top:y0+226}
+      ];
+      const nodes=[];
+      rows.forEach((row,ri)=>{
+        const top=row.top;
+        nodes.push(h("text",{key:"label"+ri,x:8,y:top+20,className:"score-instrument"},row.name));
+        if(ri===0) nodes.push(h("text",{key:"clef"+ri,x:65,y:top+52,className:"score-clef"},"𝄞"));
+        else if(ri===1) nodes.push(h("text",{key:"clef"+ri,x:65,y:top+52,className:"score-clef"},"𝄢"));
+        else if(ri===2) nodes.push(h("text",{key:"clef"+ri,x:65,y:top+52,className:"score-clef"},"𝄞"));
+        else nodes.push(h("text",{key:"clef"+ri,x:65,y:top+52,className:"score-clef"},"𝄥"));
+        for(let line=0;line<5;line++) nodes.push(h("line",{key:"line"+ri+"-"+line,x1:108,y1:top+16+line*10.5,x2:894,y2:top+16+line*10.5,className:"staff-line"}));
+      });
+      slice.forEach((chord,mi)=>{
+        const x0=112+mi*196, x1=x0+194, center=x0+97;
+        const {root,intervals}=chordInfo(chord.name);
+        const rootMidi=36+root;
+        const guitarMidi=60+root;
+        const keyMidi=60+root;
+        const barNodes=[];
+        barNodes.push(h("line",{key:"bar"+mi,x1:x0,y1:y0+37,x2:x0,y2:y0+280,className:"bar-line"}));
+        barNodes.push(h("text",{key:"chord"+mi,x:x0+8,y:y0+12,className:"score-chord-label"},chord.name));
+        barNodes.push(h("text",{key:"time"+mi,x:x0+8,y:y0+27,className:"score-time"},formatTime(chord.start)));
+        // Guitar: repeated eighth-note chord strokes, not piano-style block chords.
+        [0,1,2,3,4,5,6,7].forEach((beat)=>{
+          const x=x0+22+beat*20;
+          intervals.slice(0,3).forEach((iv,n)=>{
+            const p=scoreNoteY(guitarMidi+iv+(n===2?12:0),"treble",rows[0].top);
+            barNodes.push(h("ellipse",{key:"g"+mi+"-"+beat+"-"+n,cx:x,cy:p.y,rx:4.1,ry:3.1,className:"score-note"}));
+          });
+          barNodes.push(h("line",{key:"gs"+mi+"-"+beat,x1:x+3,y1:rows[0].top+49,x2:x+3,y2:rows[0].top+14,className:"note-stem"}));
+          if(beat%2===1) barNodes.push(h("path",{key:"gf"+mi+"-"+beat,d:`M ${x+3} ${rows[0].top+14} q 12 5 8 15`,className:"note-flag"}));
+        });
+        // Bass: root / fifth / octave movement.
+        [0,2,4,6].forEach((beat,i)=>{
+          const midi=rootMidi+[0,7,0,12][i];
+          const p=scoreNoteY(midi,"bass",rows[1].top), x=x0+24+beat*20;
+          barNodes.push(h("ellipse",{key:"b"+mi+"-"+i,cx:x,cy:p.y,rx:4.4,ry:3.2,className:"score-note"}));
+          barNodes.push(h("line",{key:"bs"+mi+"-"+i,x1:x+4,y1:p.y,x2:x+4,y2:p.y-27,className:"note-stem"}));
+        });
+        // Keys: sustained chord voicings, spread across both hands.
+        const keyNotes=intervals.slice(0,4);
+        keyNotes.forEach((iv,i)=>{
+          const midi=keyMidi+iv+(i>=2?12:0);
+          const p=scoreNoteY(midi,"treble",rows[2].top), x=x0+52+i*9;
+          barNodes.push(h("ellipse",{key:"k"+mi+"-"+i,cx:x,cy:p.y,rx:4.5,ry:3.2,className:"score-note"}));
+          barNodes.push(h("line",{key:"ks"+mi+"-"+i,x1:x+4,y1:p.y,x2:x+4,y2:p.y-30,className:"note-stem"}));
+        });
+        // Drums: kick on 1/3, snare on 2/4, steady eighth-note hi-hat.
+        [0,1,2,3,4,5,6,7].forEach(beat=>{
+          const x=x0+22+beat*20;
+          barNodes.push(h("text",{key:"hat"+mi+"-"+beat,x:x-4,y:rows[3].top+24,className:"drum-hit"},"×"));
+        });
+        [0,4].forEach((beat,i)=>barNodes.push(h("ellipse",{key:"kick"+mi+"-"+i,cx:x0+22+beat*20,cy:rows[3].top+57,rx:4.5,ry:3.5,className:"drum-note"})));
+        [2,6].forEach((beat,i)=>barNodes.push(h("ellipse",{key:"snare"+mi+"-"+i,cx:x0+22+beat*20,cy:rows[3].top+43,rx:4.5,ry:3.5,className:"drum-note"})));
+        barNodes.push(h("line",{key:"endbar"+mi,x1:x1,y1:y0+37,x2:x1,y2:y0+280,className:"bar-line"}));
+        nodes.push(h("g",{key:"measure"+mi},barNodes));
+      });
+      systemNodes.push(h("g",{key:"system"+system},nodes));
+    }
+    return h("svg",{ref:scoreSvgRef,className:"score-svg-full",viewBox:`0 0 910 ${totalHeight}`,width:910,height:totalHeight,xmlns:"http://www.w3.org/2000/svg",role:"img","aria-label":"전체 밴드 편곡 악보"},
+      h("rect",{x:0,y:0,width:910,height:totalHeight,fill:"#f4f0df"}),
+      h("text",{x:12,y:14,className:"score-page-title"},"CHORDNOTE · FULL BAND ARRANGEMENT"),
+      systemNodes
     );
+  }
+  async function saveScorePng() {
+    const svg=scoreSvgRef.current;
+    if(!svg) return;
+    const clone=svg.cloneNode(true);
+    clone.setAttribute("xmlns","http://www.w3.org/2000/svg");
+    const source=new XMLSerializer().serializeToString(clone);
+    const blob=new Blob([source],{type:"image/svg+xml;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const img=new Image();
+    img.onload=()=>{
+      const scale=2, canvas=document.createElement("canvas");
+      canvas.width=img.width*scale; canvas.height=img.height*scale;
+      const ctx=canvas.getContext("2d");
+      ctx.fillStyle="#f4f0df";ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      URL.revokeObjectURL(url);
+      canvas.toBlob(png=>{
+        if(!png)return;
+        const pngUrl=URL.createObjectURL(png),a=document.createElement("a");
+        a.href=pngUrl;a.download="chordnote-full-band-score.png";a.click();
+        setTimeout(()=>URL.revokeObjectURL(pngUrl),1000);
+      },"image/png");
+    };
+    img.onerror=()=>URL.revokeObjectURL(url);
+    img.src=url;
   }
 
 
@@ -210,10 +289,12 @@ function App() {
           ))
         ),
         h("section",{className:"score-panel"},
-          h("div",{className:"score-panel-heading"},h("div",null,h("span",{className:"step-label"},"BAND SCORE"),h("h3",null,"밴드 악보")),h("span",{className:"score-caption"},"코드 기반 편곡")),
-          h("div",{className:"score-part-tabs"},["기타","베이스","건반","드럼"].map(part=>h("button",{key:part,className:"score-part-tab"+(scorePart===part?" active":""),onClick:()=>setScorePart(part)},part))),
-          h("div",{className:"score-sheet"},h("div",{className:"score-part-name"},scorePart==="건반"?"PIANO":scorePart.toUpperCase()),renderScoreStaff()),
-          h("p",{className:"score-note"},scorePart==="드럼"?"킥·스네어·하이햇 기본 리듬 연습용 표기":scorePart==="베이스"?"각 코드의 루트음을 기준으로 한 베이스 라인":scorePart==="기타"?"코드 구성음을 배치한 기타 연습용 보이싱":"코드 구성음을 바탕으로 만든 건반 화음")
+          h("div",{className:"score-panel-heading"},
+            h("div",null,h("span",{className:"step-label"},"FULL BAND SCORE"),h("h3",null,"전체 합주 악보")),
+            h("button",{className:"score-export-button",onClick:saveScorePng},"PNG 이미지 저장 ↓")
+          ),
+          h("div",{className:"score-sheet score-sheet-full"},renderBandScore()),
+          h("p",{className:"score-note"},"전체 코드 진행을 여러 단으로 배치한 밴드 편곡 초안 · 기타 스트로크 / 베이스 라인 / 건반 보이싱 / 드럼 그루브")
         ),
         h("p", { className: "disclaimer" }, "자동 분석 결과는 참고용 추정치예요. 보컬·악기 구성, 녹음 상태에 따라 실제 코드와 다를 수 있어요.")
       )
