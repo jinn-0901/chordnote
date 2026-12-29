@@ -21,6 +21,7 @@ function App() {
   const [currentTime, setCurrentTime] = React.useState(0);
   const [playbackRate, setPlaybackRate] = React.useState(1);
   const [loopEnabled, setLoopEnabled] = React.useState(false);
+  const [scorePart, setScorePart] = React.useState("기타");
   const inputRef = React.useRef(null);
   const audioRef = React.useRef(null);
 
@@ -77,6 +78,52 @@ function App() {
 
   const activeChord = result?.chords?.[selectedChord];
   const nearbyChords = result?.chords?.slice(Math.max(0, selectedChord - 2), Math.min(result.chords.length, selectedChord + 3)) || [];
+  const scoreChords = result?.chords?.slice(Math.max(0, selectedChord - 1), Math.min(result.chords.length, selectedChord + 2)) || [];
+  const scorePitchNames = ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
+  function getScorePitches(symbol) {
+    const m = (symbol || "").match(/^([A-G])([#♯b♭]?)(.*)$/);
+    if (!m) return [0,4,7];
+    const key = (m[1]+m[2]).replace("#","♯").replace("b","♭");
+    let root = scorePitchNames.indexOf(key);
+    if (root < 0) root = ({ "D♭":1, "E♭":3, "G♭":6, "A♭":8, "B♭":10 })[key] ?? 0;
+    const suffix = m[3] || "";
+    const intervals = suffix.startsWith("dim") ? [0,3,6] : suffix.startsWith("aug") ? [0,4,8] : suffix.startsWith("sus2") ? [0,2,7] : suffix.startsWith("sus4") ? [0,5,7] : suffix.startsWith("m") ? (suffix.includes("7") ? [0,3,7,10] : [0,3,7]) : suffix.includes("maj7") ? [0,4,7,11] : suffix.includes("7") ? [0,4,7,10] : [0,4,7];
+    return intervals.map(v => (root+v)%12);
+  }
+  function renderScoreStaff() {
+    const bass = scorePart === "베이스";
+    const drums = scorePart === "드럼";
+    const bottom = bass ? {letter:"G",octave:2} : {letter:"E",octave:4};
+    const order = {C:0,D:1,E:2,F:3,G:4,A:5,B:6};
+    const yFor = (pitch, octave) => {
+      const name = scorePitchNames[pitch%12];
+      const letter = name[0];
+      const natural = {C:0,D:2,E:4,F:5,G:7,A:9,B:11}[letter];
+      const oct = octave + Math.floor(pitch/12);
+      const steps = (oct-bottom.octave)*7 + order[letter]-order[bottom.letter];
+      return {y:126-steps*7, sharp:name.includes("♯")};
+    };
+    return h("svg",{className:"score-svg",viewBox:"0 0 720 174",role:"img","aria-label":scorePart+" 악보"},
+      h("text",{x:12,y:88,className:"score-clef"},bass?"𝄢":drums?"𝄥":"𝄞"),
+      [0,1,2,3,4].map(i=>h("line",{key:i,x1:55,y1:96-i*14,x2:705,y2:96-i*14,className:"staff-line"})),
+      scoreChords.map((chord,i)=>{
+        const x=150+i*205;
+        const pitches=drums?[]:getScorePitches(chord.name);
+        const notes=drums?[{y:40,kind:"hat"},{y:96,kind:"snare"},{y:124,kind:"kick"}]:pitches.map(p=>yFor(p,bass?2:4));
+        return h("g",{key:chord.index,className:"score-measure"+(chord.index===selectedChord?" selected":"")},
+          h("line",{x1:x-52,y1:26,x2:x-52,y2:145,className:"bar-line"}),
+          h("text",{x:x-43,y:17,className:"score-chord-label"},chord.name),
+          notes.map((n,j)=>h("g",{key:j},
+            n.sharp&&h("text",{x:x-14,y:n.y+4,className:"accidental"},"♯"),
+            drums&&n.kind==="hat"?h("text",{x:x,y:n.y+5,className:"drum-hit"},"×"):h("ellipse",{cx:x,cy:n.y,rx:7,ry:5,className:drums?"drum-note":"score-note"})
+          )),
+          h("text",{x:x,y:163,textAnchor:"middle",className:"score-time"},formatTime(chord.start))
+        );
+      }),
+      h("line",{x1:705,y1:26,x2:705,y2:145,className:"bar-line"})
+    );
+  }
+
 
   return h("div", { className: "app-shell" },
     h("header", { className: "topbar" },
@@ -158,6 +205,12 @@ function App() {
           nearbyChords.map(chord => h("button", { key:chord.index, className:"chord-chip"+(selectedChord===chord.index?" active":""), onClick:()=>jumpToChord(chord) },
             h("strong",null,chord.name), h("span",null,formatTime(chord.start))
           ))
+        ),
+        h("section",{className:"score-panel"},
+          h("div",{className:"score-panel-heading"},h("div",null,h("span",{className:"step-label"},"BAND SCORE"),h("h3",null,"밴드 악보")),h("span",{className:"score-caption"},"코드 기반 편곡")),
+          h("div",{className:"score-part-tabs"},["기타","베이스","건반","드럼"].map(part=>h("button",{key:part,className:"score-part-tab"+(scorePart===part?" active":""),onClick:()=>setScorePart(part)},part))),
+          h("div",{className:"score-sheet"},h("div",{className:"score-part-name"},scorePart==="건반"?"PIANO":scorePart.toUpperCase()),renderScoreStaff()),
+          h("p",{className:"score-note"},scorePart==="드럼"?"킥·스네어·하이햇 기본 리듬 연습용 표기":scorePart==="베이스"?"각 코드의 루트음을 기준으로 한 베이스 라인":scorePart==="기타"?"코드 구성음을 배치한 기타 연습용 보이싱":"코드 구성음을 바탕으로 만든 건반 화음")
         ),
         h("p", { className: "disclaimer" }, "자동 분석 결과는 참고용 추정치예요. 보컬·악기 구성, 녹음 상태에 따라 실제 코드와 다를 수 있어요.")
       )
