@@ -71,3 +71,53 @@ audio{width:min(65%,360px);height:36px}
 .footer span:first-child{font-weight:800;color:#c5c4bd}
 @media(max-width:600px){.app-shell{padding:0 16px}.topbar{height:64px}.top-note{font-size:8px}.hero{padding:60px 0 35px}h1{letter-spacing:-3px}.workspace,.results-section{padding:18px}.section-heading{align-items:flex-start}.format-note{font-size:8px;margin-top:4px}.player-card{align-items:flex-start;flex-direction:column}audio{width:100%}.footer{margin-top:28px}}
 
+
+/* Music-first result workspace */
+.music-player{background:linear-gradient(145deg,#101e2d,#121923);border:1px solid #344252;border-radius:16px;padding:18px;margin-top:8px}
+.player-topline{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.track-info{display:flex;flex-direction:column;gap:5px;min-width:0}
+.track-info strong{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.current-chord{font-size:30px;font-weight:800;letter-spacing:-1px;color:#f1e8c9;background:#283545;border:1px solid #536174;border-radius:12px;padding:9px 17px;min-width:82px;text-align:center}
+.waveform{height:104px;display:flex;align-items:center;justify-content:space-between;gap:2px;margin:20px 0 7px;padding:0 2px;cursor:pointer;overflow:hidden}
+.wave-bar{flex:1;min-width:2px;max-width:7px;border-radius:4px;background:#657487;opacity:.82;transition:background .12s}
+.wave-bar.played{background:#e7d9ae;opacity:1}
+.wave-loading{font-size:11px;color:#9aa6b3}
+.seek-row{display:flex;align-items:center;gap:10px;font:10px 'DM Mono',monospace;color:#b7c0ca}
+.seek-row input{flex:1;min-width:0;accent-color:#e7d9ae}
+.transport-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding-top:13px;border-top:1px solid #354252}
+.transport-button,.loop-button,.speed-button{border:1px solid #465465;background:#263342;color:#edf0f3;border-radius:8px;padding:8px 11px;font-size:11px}
+.transport-button{font-weight:800;white-space:nowrap}
+.speed-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.control-label{font:9px 'DM Mono',monospace;color:#9ba8b5;margin-right:3px}
+.speed-button{padding:7px 8px;color:#c3cbd4}
+.speed-button.active,.loop-button.active{background:#e7d9ae;color:#1d2732;border-color:#e7d9ae}
+.music-player audio{display:none}
+.chord-section-heading{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:24px 0 12px}
+.chord-section-heading h3{font-size:17px;margin:4px 0 0}
+.timeline-hint{font-size:10px;color:#858d98}
+.chord-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:0}
+.chord-chip{min-width:0;min-height:78px;padding:12px 11px;border-radius:11px;background:#202329;border:1px solid #3a3d45;justify-content:space-between}
+.chord-chip strong{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chord-chip span{font-size:10px;color:#9a9da5}
+.chord-chip.active{background:#293122;border-color:#d3e69a;box-shadow:0 0 0 1px rgba(211,230,154,.12)}
+.chord-detail{display:grid;grid-template-columns:minmax(110px,.7fr) minmax(0,1.3fr);gap:12px;margin-top:16px}
+.detail-main,.detail-notes{border:1px solid #353a42;background:#1b2028;border-radius:11px;padding:14px;min-width:0}
+.detail-main{display:flex;flex-direction:column;gap:7px}
+.detail-main strong{font-size:26px;color:#e8dbb5}
+.detail-main>span:last-child{font:10px 'DM Mono',monospace;color:#9ba5b1}
+.detail-notes p{font-size:11px;line-height:1.65;color:#c1c6cc;margin:8px 0 0}
+@media(max-width:600px){
+ .music-player{padding:14px;border-radius:13px}
+ .current-chord{font-size:25px;padding:8px 13px}
+ .waveform{height:86px;margin:15px 0 6px}
+ .transport-row{flex-wrap:wrap}
+ .speed-controls{order:3;width:100%;justify-content:flex-start}
+ .transport-button,.loop-button{flex:1}
+ .chord-section-heading{align-items:flex-start;flex-direction:column;gap:5px}
+ .chord-list{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+ .chord-chip{min-height:70px;padding:10px 8px}
+ .chord-chip strong{font-size:15px}
+ .chord-chip span{font-size:9px}
+ .chord-detail{grid-template-columns:1fr}
+}
+@media(max-width:370px){.chord-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
