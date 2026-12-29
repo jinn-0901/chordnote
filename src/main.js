@@ -184,6 +184,9 @@ function App() {
     if(!svg) return;
     const clone=svg.cloneNode(true);
     clone.setAttribute("xmlns","http://www.w3.org/2000/svg");
+    const embeddedStyle=document.createElementNS("http://www.w3.org/2000/svg","style");
+    embeddedStyle.textContent=".score-page-title{font:bold 10px monospace;letter-spacing:1.2px;fill:#68685f}.score-instrument{font:bold 8px monospace;letter-spacing:.6px;fill:#6c6d66}.staff-line{stroke:#85867d;stroke-width:.8}.bar-line{stroke:#565950;stroke-width:1}.score-clef{font-family:serif;font-size:38px;fill:#282b30}.score-chord-label{font:bold 11px sans-serif;fill:#262b32}.score-time{font:8px monospace;fill:#74756e}.score-note,.drum-note{fill:#252a32;stroke:none}.note-stem{stroke:#252a32;stroke-width:1}.note-flag{fill:none;stroke:#252a32;stroke-width:1.2}.drum-hit{font:15px serif;fill:#252a32}";
+    clone.insertBefore(embeddedStyle,clone.firstChild);
     const source=new XMLSerializer().serializeToString(clone);
     const blob=new Blob([source],{type:"image/svg+xml;charset=utf-8"});
     const url=URL.createObjectURL(blob);
