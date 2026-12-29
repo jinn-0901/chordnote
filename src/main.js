@@ -16,7 +16,6 @@ function App() {
   const [error, setError] = React.useState("");
   const [result, setResult] = React.useState(null);
   const [selectedChord, setSelectedChord] = React.useState(-1);
-  const [scorePart, setScorePart] = React.useState("전체");
   const [dragging, setDragging] = React.useState(false);
   const inputRef = React.useRef(null);
   const audioRef = React.useRef(null);
@@ -65,21 +64,6 @@ function App() {
 
 
   const activeChord = result?.chords?.[selectedChord];
-  const scoreParts = ["전체", "기타", "베이스", "건반", "드럼"];
-  function chordRootName(name) {
-    const match = name?.match(/^([A-G])([#♯b♭]?)/);
-    if (!match) return "—";
-    return match[1] + (match[2] || "");
-  }
-  function partGuide(chord, part) {
-    const root = chordRootName(chord.name);
-    if (part === "기타") return "코드 스트로크 · " + chord.name;
-    if (part === "베이스") return "루트음 중심 · " + root;
-    if (part === "건반") return "3화음 보이싱 · " + chord.name;
-    if (part === "드럼") return "기본 8비트 그루브 · 킥 / 스네어 / 하이햇";
-    return "코드 진행 기준 · " + chord.name;
-  }
-
 
   return h("div", { className: "app-shell" },
     h("header", { className: "topbar" },
@@ -153,32 +137,6 @@ function App() {
             h("strong", null, chord.name),
             h("span", null, formatTime(chord.start))
           ))
-        ),
-        h("section", { className: "band-score" },
-          h("div", { className: "score-title-row" },
-            h("div", null, h("span", { className: "step-label" }, "03 / BAND GUIDE"), h("h2", null, "파트별 연주 가이드")),
-            h("span", { className: "score-badge" }, "코드 분석 기반")
-          ),
-          h("div", { className: "score-warning" }, "원곡의 개별 악기를 분리 채보한 악보가 아니라, 분석된 코드로 만든 합주 연습용 가이드입니다."),
-          h("div", { className: "score-tabs" }, scoreParts.map(part => h("button", {
-            key: part, className: "score-tab" + (scorePart === part ? " active" : ""),
-            onClick: () => setScorePart(part)
-          }, part))),
-          h("div", { className: "guide-list" },
-            result.chords.map(chord => h("button", {
-              key: chord.index,
-              className: "guide-card" + (selectedChord === chord.index ? " active" : ""),
-              onClick: () => jumpToChord(chord)
-            },
-              h("div", { className: "guide-card-top" },
-                h("strong", null, chord.name),
-                h("span", null, formatTime(chord.start))
-              ),
-              h("p", null, scorePart === "전체"
-                ? "기타 코드 · 베이스 루트음 · 건반 화음 · 드럼 기본 리듬"
-                : partGuide(chord, scorePart))
-            ))
-          )
         ),
         h("p", { className: "disclaimer" }, "자동 분석 결과는 참고용 추정치예요. 보컬·악기 구성, 녹음 상태에 따라 실제 코드와 다를 수 있어요.")
       )
