@@ -121,3 +121,15 @@ audio{width:min(65%,360px);height:36px}
  .chord-detail{grid-template-columns:1fr}
 }
 @media(max-width:370px){.chord-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* Compact, playback-synced chord strip */
+.chord-strip-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 9px}
+.chord-strip{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
+.chord-strip::-webkit-scrollbar{display:none}
+.chord-strip .chord-chip{flex:0 0 88px;min-width:88px;min-height:62px;scroll-snap-align:center;padding:9px 10px}
+.chord-strip .chord-chip strong{font-size:16px}
+.chord-strip .chord-chip.active{transform:translateY(-2px);border-width:1.5px}
+@media(max-width:600px){
+ .chord-strip-heading{margin-top:15px}
+ .chord-strip .chord-chip{flex-basis:78px;min-width:78px;min-height:58px}
+}
